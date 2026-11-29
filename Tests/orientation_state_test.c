@@ -171,108 +171,32 @@ int main(void) {
     assert(MWWorkspaceOrientation(&state,true,0)==1);
     assert(MWWorkspaceOrientation(&state,true,4)==4);
     uint64_t first=MWOrientationSetActive(&state,true);
-    assert(MWOrientationSetActive(&state,true)==first);
-    assert(MWOrientationObservePhysical(&state,first,1));
-    // Ordinary and floating workspaces share source arbitration. A host enum
-    // alone does not disable gravity-following when system rotation is locked.
-    assert(MWWorkspaceOrientation(&state,false,3)==1);
-    // System rotation reaches a floating workspace even with thousands of
-    // unchanged portrait sensor samples.
-    assert(MWOrientationObserveSystem(&state,first,3));
-    for(unsigned i=0;i<8000;i++) assert(!MWOrientationObservePhysical(&state,first,1));
-    assert(MWWorkspaceOrientation(&state,true,1)==3);
-    assert(MWWorkspaceOrientation(&state,false,1)==3);
-    assert(MWWorkspaceQuarterTurns(3,MWWorkspaceOrientation(&state,false,3))==0);
-    assert(state.source==MWOrientationSourceSystem);
-    assert(MWWorkspaceQuarterTurns(1,state.orientation)==1);
-    // Physical rotation remains usable when the underlying app stays portrait.
-    assert(MWOrientationObservePhysical(&state,first,4));
-    assert(!MWOrientationObserveSystem(&state,first,3));
-    assert(MWWorkspaceOrientation(&state,true,1)==4);
-    assert(state.source==MWOrientationSourcePhysical);
-    assert(MWOrientationObserveSystem(&state,first,2));
-    for(int invalid=-1;invalid<=7;invalid++) if(!MWOrientationIsValid(invalid)) {
-        assert(!MWOrientationObserveSystem(&state,first,invalid));
-        assert(!MWOrientationObservePhysical(&state,first,invalid));
-        assert(state.orientation==2);
+    assert(MWOrientationObserveSystem(&state,first,1));
+    // System portrait lock: neither first nor repeated sensor observations
+    // can turn the visible workspace or its hosted settings/search screens.
+    for(int direction=1;direction<=4;direction++) {
+        assert(!MWOrientationObservePhysical(&state,first,direction));
+        assert(!MWOrientationObserveDevice(&state,first,direction,true,false));
+        assert(MWWorkspaceOrientation(&state,true,1)==1);
+        assert(MWWorkspaceOrientation(&state,false,1)==1);
     }
+    assert(MWOrientationObserveSystem(&state,first,3));
+    assert(MWWorkspaceOrientation(&state,true,1)==3);
+    assert(MWWorkspaceQuarterTurns(1,3)==1);
+    assert(MWOrientationObserveSystem(&state,first,4));
+    assert(MWWorkspaceOrientation(&state,true,3)==4);
+    assert(!MWOrientationObserveSystem(&state,first,4));
+    assert(!MWOrientationObserveSystem(&state,first,0));
     MWOrientationSetActive(&state,false);
     assert(!MWOrientationObserveSystem(&state,first,1));
-    assert(!MWOrientationObservePhysical(&state,state.generation,1));
-    assert(state.orientation==2);
     uint64_t resumed=MWOrientationSetActive(&state,true);
-    assert(resumed!=first);
-    assert(!MWOrientationObserveSystem(&state,first,4));
-    assert(!MWOrientationObservePhysical(&state,first,4));
+    assert(!MWOrientationObserveSystem(&state,first,2));
+    assert(MWWorkspaceOrientation(&state,true,1)==1); // host fallback, never stale physical direction
+    assert(!MWOrientationObservePhysical(&state,resumed,3));
+    assert(!MWOrientationObserveDevice(&state,resumed,3,true,true));
+    assert(MWWorkspaceOrientation(&state,true,1)==1);
     assert(MWOrientationObserveSystem(&state,resumed,3));
-    assert(MWOrientationObservePhysical(&state,resumed,1));
-    assert(state.orientation==1); // first physical observation after resume
-    assert(MWOrientationObservePhysical(&state,resumed,4));
-    MWOrientationSetActive(&state,false);
-    resumed=MWOrientationSetActive(&state,true);
-    // Optional observer absent/invalid: physical input remains functional.
-    assert(!MWOrientationObserveSystem(&state,resumed,0));
-    assert(MWOrientationObservePhysical(&state,resumed,1));
-    assert(MWOrientationObservePhysical(&state,resumed,3));
-    MWOrientationState locked={0};
-    uint64_t lockedGeneration=MWOrientationSetActive(&locked,true);
-    assert(MWOrientationObserveSystem(&locked,lockedGeneration,1));
-    assert(MWOrientationObservePhysical(&locked,lockedGeneration,3));
-    assert(MWWorkspaceOrientation(&locked,true,1)==3);
-    assert(MWWorkspaceOrientation(&locked,false,1)==3); // non-floating lock
-    assert(!MWOrientationObserveSystem(&locked,lockedGeneration,1));
-    assert(!MWOrientationObservePhysical(&locked,lockedGeneration,0)); // flat
-    assert(MWWorkspaceOrientation(&locked,false,1)==3);
-    assert(MWOrientationObservePhysical(&locked,lockedGeneration,4));
-    assert(MWWorkspaceOrientation(&locked,false,1)==4);
-    assert(MWOrientationObserveSystem(&locked,lockedGeneration,4)==false);
-    assert(MWWorkspaceQuarterTurns(4,MWWorkspaceOrientation(&locked,false,4))==0);
-    // Activation/resume: stale UIDevice must not undo the current system
-    // direction. Exercise both call orders and the foreground/background gate.
-    for(int foreground=0;foreground<=1;foreground++) for(int systemFirst=0;systemFirst<=1;systemFirst++) {
-        MWOrientationState activation={0};
-        uint64_t gen=MWOrientationSetActive(&activation,true);
-        assert(MWOrientationObservePhysical(&activation,gen,1));
-        MWOrientationSetActive(&activation,false);
-        uint64_t active=MWOrientationSetActive(&activation,true);
-        assert(!MWOrientationObserveDevice(&activation,gen,2,true,false));
-        assert(!MWOrientationObserveSystem(&activation,gen,2));
-        if(systemFirst) assert(MWOrientationObserveSystem(&activation,active,3));
-        MWOrientationObserveDevice(&activation,active,1,foreground,true);
-        if(!systemFirst) assert(MWOrientationObserveSystem(&activation,active,3));
-        assert(MWWorkspaceOrientation(&activation,true,1)==3);
-        assert(MWWorkspaceOrientation(&activation,false,1)==3);
-        assert(activation.source==MWOrientationSourceSystem);
-        // No gravity classification while flat must preserve system direction.
-        assert(!MWOrientationObservePhysical(&activation,active,0));
-        assert(!MWOrientationObserveDevice(&activation,active,1,false,true));
-        assert(activation.orientation==3);
-        // Fresh measured gravity remains authoritative, even if numerically
-        // identical to the earlier UIDevice cache. The two have distinct state.
-        assert(MWOrientationObservePhysical(&activation,active,1));
-        assert(activation.source==MWOrientationSourcePhysical);
-        assert(!MWOrientationObserveDevice(&activation,active,2,true,true));
-        assert(activation.orientation==1);
-    }
-    MWOrientationState fallback={0};
-    uint64_t fallbackGeneration=MWOrientationSetActive(&fallback,true);
-    assert(!MWOrientationObserveDevice(&fallback,fallbackGeneration,3,false,true));
-    assert(MWOrientationObserveDevice(&fallback,fallbackGeneration,3,true,true));
-    assert(MWWorkspaceOrientation(&fallback,false,1)==3); // no observer/motion
-    assert(MWOrientationObserveDevice(&fallback,fallbackGeneration,4,true,false));
-    // A visible floating workspace is active even when the ordinary App is in
-    // the background. With no recent motion, real notifications must rotate it.
-    assert(MWOrientationObserveDevice(&fallback,fallbackGeneration,3,false,false));
-    assert(MWWorkspaceOrientation(&fallback,true,1)==3);
-    assert(!MWOrientationObserveDevice(&fallback,fallbackGeneration,1,false,true));
-    assert(!MWOrientationObserveDevice(&fallback,fallbackGeneration,0,false,false));
-    assert(!MWOrientationObserveDevice(&fallback,fallbackGeneration,3,false,false));
-    assert(MWOrientationObserveDevice(&fallback,fallbackGeneration,4,false,false));
-    MWOrientationSetActive(&fallback,false);
-    assert(!MWOrientationObserveDevice(&fallback,fallback.generation,1,false,false));
-    uint64_t newGeneration=MWOrientationSetActive(&fallback,true);
-    assert(!MWOrientationObserveDevice(&fallback,fallbackGeneration,1,false,false));
-    assert(MWOrientationObserveDevice(&fallback,newGeneration,3,false,false));
+    assert(MWWorkspaceOrientation(&state,true,1)==3);
     const int turns[4][4]={{0,2,1,-1},{-2,0,-1,1},{-1,1,0,-2},{1,-1,2,0}};
     for(int host=1;host<=4;host++) for(int target=1;target<=4;target++) {
         assert(MWWorkspaceQuarterTurns(host,target)==turns[host-1][target-1]);
@@ -304,5 +228,5 @@ int main(void) {
     testRetainedGuestMask();
     testGuestMaskRenewal();
     testQueuedGuestObservations();
-    puts("PASS: orientation activation, locked workspaces, guest echo loops, mask renewal/expiry and queued observation order");
+    puts("PASS: system rotation lock, host fallback, guest echo loops, mask renewal/expiry and queued observation order");
 }

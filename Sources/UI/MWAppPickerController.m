@@ -229,8 +229,26 @@
 }
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
     (void)tableView;
-    if(_recent.count && section==0) return nil;
+    if(_recent.count && section==0) return @"左滑可移除最近记录，应用仍保留在所有应用中。";
     return @"打开新小窗会先结束该应用原来的运行，以免两边同时播放；未保存内容可能丢失。恢复已存在的小窗不会重启。";
+}
+- (UISwipeActionsConfiguration *)tableView:(UITableView *)tableView trailingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
+    (void)tableView;
+    if(_finished || indexPath.section!=0 || !_recent.count || indexPath.row<0 || (NSUInteger)indexPath.row>=_recent.count) return nil;
+    NSString *bundle=[_recent[(NSUInteger)indexPath.row] bundleIdentifier];
+    __weak typeof(self) weakSelf=self;
+    UIContextualAction *remove=[UIContextualAction contextualActionWithStyle:UIContextualActionStyleDestructive title:@"移除记录"
+        handler:^(__kindof UIContextualAction *action,UIView *view,void (^finished)(BOOL)) {
+            (void)action; (void)view;
+            MWAppPickerController *controller=weakSelf;
+            if(!controller || controller->_finished) { finished(NO); return; }
+            [MWPreferences.shared removeRecentBundle:bundle];
+            finished(YES);
+            [controller filterApplications];
+        }];
+    UISwipeActionsConfiguration *configuration=[UISwipeActionsConfiguration configurationWithActions:@[remove]];
+    configuration.performsFirstActionWithFullSwipe=NO;
+    return configuration;
 }
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     MWAssistantCaptureCell *cell=(MWAssistantCaptureCell *)[tableView dequeueReusableCellWithIdentifier:@"app"];

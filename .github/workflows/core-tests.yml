@@ -2,7 +2,7 @@ name: Core tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/0.3.20-rotation-recents-updates]
   pull_request:
   workflow_dispatch:
 
@@ -29,3 +29,12 @@ jobs:
       - name: Clean test artifacts
         if: ${{ always() }}
         run: rm -rf -- "${RUNNER_TEMP:?}/haru-tests" "${RUNNER_TEMP:?}/haru-bytecode"
+  updater:
+    runs-on: macos-14
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Test production Foundation updater with mock network responses
+        run: sh scripts/test_update_macos.sh

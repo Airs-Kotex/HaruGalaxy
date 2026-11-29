@@ -18,6 +18,7 @@ FOUNDATION_EXPORT NSString *const MWFloatingHostDidBecomeReadyNotification;
 - (id)protectedDiff:(id)diff forIdentifier:(NSString *)identifier;
 - (void)refreshAfterBackgroundTransition;
 - (void)setSearchInputSuspended:(BOOL)suspended;
+- (void)updateInterfaceOrientation:(UIInterfaceOrientation)orientation;
 @property(nonatomic,readonly) BOOL backgroundExecutionValid;
 @end
 

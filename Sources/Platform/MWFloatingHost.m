@@ -10,6 +10,7 @@
 #import "MWSceneInputEnvironment.h"
 #import <unistd.h>
 #import "../Core/MWOverlayStartup.h"
+#import "../Core/MWGuestPolicy.h"
 #import "../Diagnostics/MWDiagnostics.h"
 
 @interface FBSSceneSettingsDiff (MWConstruction)
@@ -246,6 +247,24 @@ NSString *const MWFloatingHostDidBecomeReadyNotification=@"MWFloatingHostDidBeco
 - (BOOL)backgroundExecutionValid { return _backgroundLease.valid; }
 - (BOOL)isReady { return _enabled && _startup.phase==MWOverlayStartupReady; }
 - (BOOL)isLocked { return _locked; }
+- (void)updateInterfaceOrientation:(UIInterfaceOrientation)orientation {
+    if(!self.ready || _locked || _searchInputSuspended || orientation<1 || orientation>4) return;
+    @try {
+        // The binder scene, including presented navigation controllers, must
+        // receive the same direction as the canvas. Native frame axes stay
+        // fixed; UIKit derives its oriented coordinate space from this frame.
+        if(_scene.settings.interfaceOrientation==orientation) return;
+        CGRect native=(_floatingWindow.screen ?: UIScreen.mainScreen).fixedCoordinateSpace.bounds;
+        [_scene updateSettingsWithBlock:^(UIMutableApplicationSceneSettings *settings) {
+            settings.interfaceOrientation=orientation;
+            settings.deviceOrientation=MWDeviceOrientationForInterface((int)orientation);
+            settings.frame=native;
+        }];
+        MWLog(@"orientation.overlay_requested",@{@"orientation":@(orientation),@"nativeFrame":NSStringFromCGRect(native)});
+    } @catch(NSException *exception) {
+        MWLog(@"orientation.overlay_failed",@{@"exception":exception.name ?: @"unknown"});
+    }
+}
 - (id)protectedDiff:(id)diff forIdentifier:(NSString *)identifier {
     @synchronized(self) {
         if(![_guardIdentifier isEqual:identifier] || !diff) return diff;

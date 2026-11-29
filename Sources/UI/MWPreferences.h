@@ -12,6 +12,7 @@ FOUNDATION_EXPORT NSString *const MWPreferencesDidChangeNotification;
 @property(nonatomic) double parkedAspectRatio;
 @property(nonatomic,readonly) NSArray<NSString *> *recentBundleIDs;
 - (void)recordUse:(NSString *)bundle;
+- (void)removeRecentBundle:(NSString *)bundle;
 - (CGRect)frameForBundle:(NSString *)bundle viewport:(CGRect)viewport fallback:(CGRect)fallback;
 - (void)saveFrame:(CGRect)frame forBundle:(NSString *)bundle viewport:(CGRect)viewport;
 - (MWResizeMode)resizeModeForBundle:(NSString *)bundle;

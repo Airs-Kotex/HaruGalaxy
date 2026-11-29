@@ -85,6 +85,12 @@ NSString *const MWPreferencesDidChangeNotification=@"MWPreferencesDidChange";
     while(recent.count>12) [recent removeLastObject];
     [NSUserDefaults.standardUserDefaults setObject:recent forKey:@"recentApps"];
 }
+- (void)removeRecentBundle:(NSString *)bundle {
+    if(!bundle.length) return;
+    NSMutableArray *recent=[self.recentBundleIDs mutableCopy];
+    [recent removeObject:bundle];
+    [NSUserDefaults.standardUserDefaults setObject:recent forKey:@"recentApps"];
+}
 - (CGRect)frameForBundle:(NSString *)bundle viewport:(CGRect)v fallback:(CGRect)fallback {
     id record=[NSUserDefaults.standardUserDefaults dictionaryForKey:@"windowFrames"][bundle];
     if(![record isKindOfClass:NSDictionary.class]) return fallback;

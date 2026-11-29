@@ -22,9 +22,8 @@ bool MWOrientationIsValid(int orientation);
 uint64_t MWOrientationSetActive(MWOrientationState *state,bool active);
 bool MWOrientationObserveSystem(MWOrientationState *state,uint64_t generation,int orientation);
 bool MWOrientationObservePhysical(MWOrientationState *state,uint64_t generation,int orientation);
-// UIDevice's cached seed is foreground-only and cannot supersede current
-// system/gravity input. Fresh notifications also work in a visible overlay
-// while UIApplication is backgrounded; inactive tracking rejects both.
+// Device/gravity observations never choose presentation direction: they
+// cannot establish the system rotation-lock state.
 bool MWOrientationObserveDevice(MWOrientationState *state,uint64_t generation,int orientation,bool foreground,bool seed);
 int MWWorkspaceOrientation(const MWOrientationState *state,bool floating,int hostOrientation);
 int MWWorkspaceQuarterTurns(int hostOrientation,int targetOrientation);

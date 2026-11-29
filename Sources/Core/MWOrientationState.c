@@ -26,23 +26,21 @@ bool MWOrientationObservePhysical(MWOrientationState *state,uint64_t generation,
     if(!state->active || state->generation!=generation || !MWOrientationIsValid(orientation) ||
        state->physicalOrientation==orientation) return false;
     state->physicalOrientation=orientation;
-    // A repeating sensor value must not undo a newer system rotation. The
-    // first physical observation is usable too: a workspace can start while
-    // the display is locked to portrait but the device is already landscape.
-    return MWOrientationAccept(state,orientation,MWOrientationSourcePhysical);
+    // Physical posture does not indicate whether rotation lock is enabled.
+    // Keep it as an observation only; system orientation owns presentation.
+    return false;
 }
 bool MWOrientationObserveDevice(MWOrientationState *state,uint64_t generation,int orientation,bool foreground,bool seed) {
     if(!state->active || state->generation!=generation || (seed && !foreground) || !MWOrientationIsValid(orientation) ||
        state->deviceOrientation==orientation) return false;
     state->deviceOrientation=orientation;
-    if(seed && (MWOrientationIsValid(state->systemOrientation) || MWOrientationIsValid(state->physicalOrientation))) return false;
-    return MWOrientationAccept(state,orientation,MWOrientationSourceDevice);
+    return false;
 }
 int MWWorkspaceOrientation(const MWOrientationState *state,bool floating,int hostOrientation) {
-    // Both presentation modes retain 0.3.14's gravity-following behavior when
-    // the host is rotation-locked. System/physical changes share arbitration.
+    // FrontBoard's interface orientation includes the system's rotation lock.
+    // If its observer is absent, use the host's actual interface orientation.
     (void)floating;
-    if(MWOrientationIsValid(state->orientation)) return state->orientation;
+    if(state->active && MWOrientationIsValid(state->systemOrientation)) return state->systemOrientation;
     return MWOrientationIsValid(hostOrientation) ? hostOrientation : 1;
 }
 int MWWorkspaceQuarterTurns(int hostOrientation,int targetOrientation) {

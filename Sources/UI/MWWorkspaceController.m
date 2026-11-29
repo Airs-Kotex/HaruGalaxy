@@ -141,6 +141,7 @@
     (void)notification;
     for(MWWindowView *window in _windows.allValues) [window cancelInteractions];
     [_bubble cancelInteraction];
+    if(_floating) [MWFloatingHost.shared updateInterfaceOrientation:[_deviceOrientation orientationForHost:self.view.window.windowScene.interfaceOrientation floating:YES]];
     [self.view setNeedsLayout];
 }
 - (BOOL)shouldAutorotate { return YES; }
@@ -201,7 +202,7 @@
 }
 - (void)updateChrome {
     if(!self.isViewLoaded) return;
-    [_deviceOrientation setTrackingEnabled:!_hostHidden && _windows.count>0];
+    [_deviceOrientation setTrackingEnabled:!_hostHidden && (_floating || _windows.count>0)];
     self.view.backgroundColor=_floating ? UIColor.clearColor : UIColor.systemGroupedBackgroundColor;
     self.view.opaque=!_floating; self.view.layer.opaque=!_floating;
     _canvas.passThrough=_floating;
@@ -536,7 +537,8 @@
 - (void)setHostVisible:(BOOL)visible {
     MWLog(@"workspace.visibility",@{@"visible":@(visible),@"floating":@(_floating),@"windows":@(_windows.count)});
     _hostHidden=!visible;
-    [_deviceOrientation setTrackingEnabled:visible && _windows.count>0];
+    [_deviceOrientation setTrackingEnabled:visible && (_floating || _windows.count>0)];
+    if(visible) [self physicalOrientationChanged:nil];
     if(!visible) { [self cancelNativeOpen]; [_bubble cancelInteraction]; [self closePanel]; }
     for(MWWindowView *window in _windows.allValues) [window setHostVisible:visible && window.superview==_canvas];
 }

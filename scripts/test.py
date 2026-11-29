@@ -97,4 +97,9 @@ subprocess.run([cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-pedantic",
                 str(ROOT / "Sources/Core/MWAppearanceState.c"), str(ROOT / "Tests/appearance_state_test.c"),
                 "-o", str(build / "appearance_state_test")], check=True)
 subprocess.run([str(build / "appearance_state_test")], check=True)
+subprocess.run([cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-pedantic",
+                "-fsanitize=undefined", "-I" + str(ROOT / "Sources/Core"),
+                str(ROOT / "Sources/Core/MWUpdatePolicy.c"), str(ROOT / "Tests/update_policy_test.c"),
+                "-o", str(build / "update_policy_test")], check=True)
+subprocess.run([str(build / "update_policy_test")], check=True)
 subprocess.run([os.environ.get("PYTHON", "python3"), "-m", "unittest", "discover", "-s", str(ROOT / "Tests"), "-p", "test_*.py", "-v"], check=True)

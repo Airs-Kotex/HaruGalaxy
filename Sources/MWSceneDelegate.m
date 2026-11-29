@@ -111,6 +111,7 @@
     if(windowScene.traitCollection.userInterfaceStyle!=traits.userInterfaceStyle)
         [MWWorkspaceCoordinator.shared sceneAppearanceChanged:windowScene];
     MWLog(@"host_scene.geometry",@{@"session":_sceneIdentifier ?: @"none",@"orientation":@(windowScene.interfaceOrientation),@"width":@(windowScene.coordinateSpace.bounds.size.width),@"height":@(windowScene.coordinateSpace.bounds.size.height)});
+    self.window.frame=windowScene.coordinateSpace.bounds;
     [self.window.rootViewController.viewIfLoaded setNeedsLayout];
 }
 - (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; }

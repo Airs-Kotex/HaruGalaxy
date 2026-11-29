@@ -7,7 +7,6 @@
 #import "../Diagnostics/MWDiagnostics.h"
 #import "MWPrivate.h"
 #import "MWRuntimeDiagnostics.h"
-#import <CoreMotion/CoreMotion.h>
 #import <objc/message.h>
 #import <objc/runtime.h>
 #include <string.h>
@@ -31,11 +30,7 @@ static BOOL MWOrientationMethod(Class cls,SEL selector,char result,const char *a
     MWOrientationState _state;
     id _systemObserver;
     NSUInteger _systemUpdates,_systemRejected;
-    CMMotionManager *_motion;
-    NSOperationQueue *_motionQueue;
-    NSUInteger _motionSamples,_stableSamples,_unclassifiedSamples;
-    int _candidate;
-    CFTimeInterval _lastMotion;
+
 }
 - (UIInterfaceOrientation)orientation { return (UIInterfaceOrientation)_state.orientation; }
 - (UIInterfaceOrientation)orientationForHost:(UIInterfaceOrientation)host floating:(BOOL)floating {
@@ -50,20 +45,9 @@ static BOOL MWOrientationMethod(Class cls,SEL selector,char result,const char *a
     [self changed:nil];
 }
 - (void)changed:(NSNotification *)notification {
-    if(!_state.active) return;
-    // A recent gravity reading takes precedence over UIKit's enum. Otherwise a
-    // real notification is usable while the visible overlay keeps us active,
-    // even when UIApplication reports that its ordinary scene is backgrounded.
-    if(_lastMotion>0 && CACurrentMediaTime()-_lastMotion<1) return;
-    UIDeviceOrientation device=UIDevice.currentDevice.orientation;
-    // No physical orientation has been observed yet: let the host supply the
-    // initial direction. A flat phone never chooses portrait on its own.
-    if(device<UIDeviceOrientationPortrait || device>UIDeviceOrientationLandscapeRight) return;
-    int next=MWInterfaceOrientationForDevice((int)device,_state.orientation);
-    BOOL foreground=UIApplication.sharedApplication.applicationState==UIApplicationStateActive;
-    if(!MWOrientationObserveDevice(&_state,_state.generation,next,foreground,notification==nil)) return;
-    MWLog(@"orientation.device",@{@"device":@(device),@"interface":@(_state.orientation),@"source":@"device_notification"});
-    [NSNotificationCenter.defaultCenter postNotificationName:MWDeviceOrientationDidChangeNotification object:self];
+    (void)notification;
+    // Posture notifications may arrive under rotation lock. Never use them
+    // to override the system's interface orientation.
 }
 - (void)receiveSystemOrientation:(id)value generation:(uint64_t)generation {
     if(!_state.active || _state.generation!=generation || !_systemObserver) return;
@@ -119,54 +103,14 @@ static BOOL MWOrientationMethod(Class cls,SEL selector,char result,const char *a
 - (void)setTrackingEnabled:(BOOL)enabled {
     if(_state.active==enabled) return;
     uint64_t generation=MWOrientationSetActive(&_state,enabled);
-    [_motion stopDeviceMotionUpdates]; _candidate=0; _stableSamples=0; _lastMotion=0;
     [self stopSystemObserver];
-    if(!enabled) { MWLog(@"orientation.motion_stopped",@{}); return; }
-    // UIDevice is a possibly stale seed, not a newly measured physical sample.
-    // Apply an eligible foreground seed first; the system snapshot wins next.
-    [self changed:nil];
-    [self startSystemObserver:generation];
-    if(!_motion) _motion=[CMMotionManager new];
-    if(!_motion.deviceMotionAvailable) { MWLog(@"orientation.motion_unavailable",@{@"reason":@"sensor_unavailable"}); return; }
-    if(!_motionQueue) { _motionQueue=[NSOperationQueue new]; _motionQueue.maxConcurrentOperationCount=1; _motionQueue.qualityOfService=NSQualityOfServiceUtility; }
-    _motion.deviceMotionUpdateInterval=.2;
-    __weak typeof(self) weakSelf=self;
-    [_motion startDeviceMotionUpdatesToQueue:_motionQueue withHandler:^(CMDeviceMotion *sample,NSError *error) {
-        int direction=sample ? MWOrientationFromGravity(sample.gravity.x,sample.gravity.y,sample.gravity.z) : 0;
-        dispatch_async(dispatch_get_main_queue(),^{
-            MWDeviceOrientation *owner=weakSelf;
-            if(!owner || !owner->_state.active || owner->_state.generation!=generation) return;
-            if(error) {
-                MWLog(@"orientation.motion_unavailable",@{@"reason":@"sample_error",@"error":MWErrorFields(error)});
-                [owner->_motion stopDeviceMotionUpdates];
-                owner->_lastMotion=0; owner->_candidate=0; owner->_stableSamples=0;
-                // Keep the independent system observer and UIDevice fallback.
-                return;
-            }
-            if(!sample) return;
-            owner->_lastMotion=CACurrentMediaTime(); owner->_motionSamples++;
-            if(owner->_motionSamples==1) MWLog(@"orientation.motion_receiving",@{@"interval":@0.2});
-            if(!direction) { owner->_candidate=0; owner->_stableSamples=0; owner->_unclassifiedSamples++; return; }
-            if(direction!=owner->_candidate) { owner->_candidate=direction; owner->_stableSamples=1; return; }
-            if(owner->_stableSamples<2) owner->_stableSamples++;
-            if(!MWOrientationObservePhysical(&owner->_state,generation,direction)) return;
-            MWLog(@"orientation.device",@{@"interface":@(direction),@"source":@"gravity",@"stableSamples":@(owner->_stableSamples)});
-            [NSNotificationCenter.defaultCenter postNotificationName:MWDeviceOrientationDidChangeNotification object:owner];
-        });
-    }];
-    MWLog(@"orientation.motion_started",@{@"available":@YES,@"interval":@0.2});
+    if(enabled) [self startSystemObserver:generation];
 }
 - (NSDictionary *)diagnosticSnapshot {
-    NSString *source=_state.source==MWOrientationSourceSystem ? @"system" :
-        (_state.source==MWOrientationSourcePhysical ? @"physical" : (_state.source==MWOrientationSourceDevice ? @"device_notification" : @"none"));
-    return @{@"orientation":@(_state.orientation),@"motionRequested":@(_state.active),@"motionActive":@(_motion.deviceMotionActive),
-        @"applicationState":@(UIApplication.sharedApplication.applicationState),@"trackingActive":@(_state.active),
-        @"samples":@(_motionSamples),@"secondsSinceSample":_lastMotion>0 ? @(CACurrentMediaTime()-_lastMotion) : @"unavailable",
-        @"systemObserver":@(_systemObserver!=nil),@"systemUpdates":@(_systemUpdates),@"systemRejected":@(_systemRejected),
-        @"systemOrientation":@(_state.systemOrientation),@"physicalOrientation":@(_state.physicalOrientation),
-        @"deviceOrientation":@(_state.deviceOrientation),
-        @"source":source,@"generation":@(_state.generation),@"unclassifiedSamples":@(_unclassifiedSamples),
-        @"deviceNotificationGeneration":@(UIDevice.currentDevice.generatesDeviceOrientationNotifications)};
+    return @{@"orientation":@(_state.orientation),@"trackingActive":@(_state.active),
+        @"generation":@(_state.generation),@"systemUpdates":@(_systemUpdates),
+        @"systemObserverPresent":@(_systemObserver!=nil),@"policy":@"system_interface_respects_rotation_lock",
+        @"systemOrientation":@(_state.systemOrientation)};
 }
 - (void)stop {
     [self setTrackingEnabled:NO];
