@@ -24,3 +24,7 @@ Build19 additionally consults the pinned RunningBoardServices `RBSTerminateReque
 The `com.apple.runningboard.terminateprocess` entitlement name is also present in FrontBoardAppLauncher’s pinned `entitlements.xml`; OS authorization is still checked through the request result.
 
 Build20 uses the legacy native-axis landscape frame convention observed in the pinned FrontBoardAppLauncher and the consulted LiveContainer AppSceneViewController. Presenter normalization, launch/reset state and tests are original project code. CoreMotion is an Apple system framework; no framework binary is distributed.
+
+0.3.20 incorporates the user-delivered0.3.19 companion source based on upstream738b9f6e4f3478d6febe917f80febf501a4cf82e and compatibility commit cbb1138f642a1f6bde9fcf830739e7de31bd8c2b. Resources/OpusCapturePrivacy-source.json retains its source hashes. No interview profiles, credentials or diagnostics are included.
+
+TrollStore local-file installation integration was checked against opa334/TrollStore commit88424f683b2a08f34a3f88985f790f97d84ce1df (TSSceneDelegate.m, TSInstallationController.m, Resources/Info.plist). The app passes a verified local TIPA through UIKit Open In; no TrollStore source code is copied.

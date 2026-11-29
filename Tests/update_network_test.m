@@ -39,14 +39,14 @@ static BOOL hold=NO,corrupt=NO;
 @implementation MWTestUpdate
 - (NSString *)productName { return @"TestProduct"; }
 - (NSString *)installedVersion { return @"0.3.19"; }
-- (NSURL *)cacheRoot { return [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:@"haru-updater-test"] isDirectory:YES]; }
+- (NSURL *)cacheRoot { return [NSURL fileURLWithPath:NSProcessInfo.processInfo.environment[@"HARU_UPDATE_TEST_CACHE"] isDirectory:YES]; }
 - (NSURLSession *)newSession {
     NSURLSessionConfiguration *configuration=NSURLSessionConfiguration.ephemeralSessionConfiguration;
     configuration.protocolClasses=@[MWMockProtocol.class];
     return [NSURLSession sessionWithConfiguration:configuration delegate:(id)self delegateQueue:NSOperationQueue.mainQueue];
 }
 @end
-static void waitFor(BOOL (^condition)(void)) {
+static void waitFor(int (^condition)(void)) {
     NSDate *deadline=[NSDate dateWithTimeIntervalSinceNow:8];
     while(!condition() && deadline.timeIntervalSinceNow>0)
         [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:.01]];

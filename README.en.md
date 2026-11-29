@@ -1,12 +1,12 @@
 # HaruGalaxy · 初春星河
 
-[简体中文](README.md) · [Download 0.3.18](https://github.com/Airs-Kotex/HaruGalaxy/releases/tag/v0.3.18) · [Issues](https://github.com/Airs-Kotex/HaruGalaxy/issues)
+[简体中文](README.md) · [Download 0.3.20](https://github.com/Airs-Kotex/HaruGalaxy/releases/tag/v0.3.20) · [Issues](https://github.com/Airs-Kotex/HaruGalaxy/issues)
 
 A native multi-window workspace for TrollStore. HaruGalaxy hosts installed apps in movable windows with an edge panel, free or original-aspect resizing, half-screen snapping and local diagnostic exports.
 
 The edge entry, title bars and window panel now use translucent glass controls, with dark/light appearance, Reduce Transparency and contrast adaptations.
 
-**0.3.18 (28)** brings the InterviewOpus transparent window from compatibility build 27 into the official release. Place the assistant window over a meeting video and adjust reading transparency in the assistant. Its window menu also offers a separate unobstructed video area. Install over either official build 23 or compatibility build 27.
+**0.3.20 (30)** includes the delivered0.3.19 compatibility changes, system rotation-lock behavior, removable recent entries, and an in-app updater. Upgrade over0.3.18 or0.3.19.
 
 ## Illustrated guides
 
@@ -19,7 +19,7 @@ These are **operation illustrations, not simulator or physical-device screenshot
 ## Install
 
 1. Install [TrollStore](https://github.com/opa334/TrollStore) on a supported device.
-2. Download [HaruGalaxy-0.3.18.tipa](https://github.com/Airs-Kotex/HaruGalaxy/releases/download/v0.3.18/HaruGalaxy-0.3.18.tipa).
+2. Download [HaruGalaxy-0.3.20.tipa](https://github.com/Airs-Kotex/HaruGalaxy/releases/download/v0.3.20/HaruGalaxy-0.3.20.tipa).
 3. Open the file in TrollStore and install it over an existing 0.3.1 or later installation.
 4. Open HaruGalaxy and enable the floating workspace in Settings.
 
@@ -135,11 +135,17 @@ The [Chinese README](README.md#借鉴项目与致谢) describes each project's r
 
 [![Star History Chart](https://api.star-history.com/svg?repos=Airs-Kotex/HaruGalaxy&type=Date)](https://star-history.com/#Airs-Kotex/HaruGalaxy&Date)
 
+## Updating and recent apps
+
+Use **Settings → About → 检查更新** to fetch the latest stable GitHub release. Read its notes, download the exact TIPA, and wait for byte-length/SHA-256 verification. In the system Open In menu select **TrollStore**, then confirm installation there. No automatic downgrade or background install occurs. If TrollStore is missing, check its installation/registration or install from Releases.
+
+Swipe a Recent Apps row and choose **移除记录** to remove its history entry. The installed app remains in All Apps; opening it again records a new recent entry.
+
 ## Minimized execution, rotation and closing
 
 **Settings → 浮动工作区 → 最小化行为** selects system-managed suspension (default) or background keepalive. The setting applies immediately to minimized windows; their panel rows show whether the OS granted keepalive. System-managed suspension does not forcibly freeze an app, and keepalive can be revoked. Parking remains a live visual thumbnail.
 
-The workspace and guests follow physical orientation, including both landscape directions and iPad upside-down portrait. A flat device retains the last direction. Hidden and parked windows restore using the current geometry. The universal package supports iPhone and iPad; tablet/split-view geometry is covered by portable checks, with actual iPad behavior awaiting device feedback. An app may still decline a native landscape layout.
+The workspace follows system interface orientation, including rotation lock. Physical posture no longer overrides the system. The native floating scene receives the same direction so its settings and picker presentations rotate too. Hidden and parked windows restore using the current geometry. The universal package supports iPhone and iPad; tablet/split-view geometry is covered by portable checks, with actual iPad behavior awaiting device feedback. An app may still decline a native landscape layout.
 
 Explicit Close cleans up the guest scene and asks RunningBoard to terminate the original hosted process instance. Unsaved state and other pages in that same process may be lost. Native seamless handoff cannot currently be guaranteed, so this is the requested process-exit fallback. Exit is observed separately from request acceptance; failures are reported. Minimize, parking and automatic host teardown do not terminate guest processes.
 
@@ -149,4 +155,4 @@ Keyboard layer changes trigger bounded automatic diagnostics while guests are pr
 
 Opening a new hosted window first ends the selected app's original process, waits for confirmed exit, and then launches a fresh scene. This prevents the previous native player from sharing the process with a second hosted player. Unsaved state and playback position may be lost. If the OS rejects termination, window creation stops with an error; pending requests can be completed by manually ending the app from the system app switcher. Restoring an existing minimized or parked window does not restart it. Switching canvas modes creates a new window and therefore also resets the app.
 
-Build20 corrects native versus oriented scene dimensions and normalizes UIKit's existing presentation transform on an app-owned parent. Low-rate gravity updates supplement orientation notifications while visible windows exist; hiding/locking the workspace stops them. Device feedback for this build is still needed to confirm landscape touch and media behavior.
+Build20 corrects native versus oriented scene dimensions and normalizes UIKit's existing presentation transform on an app-owned parent. System interface orientation governs rotation; if observation is unavailable, the actual host orientation is retained. Device feedback for this build is still needed to confirm landscape touch and media behavior.

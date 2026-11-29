@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.20 — System rotation, recent entries and in-app updates (build30)
+
+- Preserve the delivered0.3.19(29) companion transparency/capture-protection baseline.
+- Respect the system interface orientation and portrait rotation lock; propagate changes to the native floating scene and its window geometry so modal settings/search rotate alongside the workspace.
+- Remove individual Recent Apps entries by swipe, without removing installed apps or closing windows.
+- Add Settings → About → Check for updates: latest stable release, numeric version comparison, notes, cancellable download, size/SHA-256 verification, then local TIPA Open In handoff to TrollStore. The user confirms installation in TrollStore.
+- Add production Foundation updater tests for mocked network/checksum/cancellation errors. No device rotation or installation success is inferred from offline tests.
+
+## 0.3.19 — Delivered compatibility package (build29)
+
+Imported from the companion delivery identified by user session01a1ef1b-49df-71f2-aba1-6d13b88e51a0. This was a local compatibility delivery, not a public release in this repository. Its assistant-scoped display protection and transparent presentation are retained in0.3.20.
+
 ## 0.3.18 (build 28)
 
 - Preserve the transparent background requested by InterviewOpus when its window sits over video. Other apps keep their normal presentation backgrounds.
