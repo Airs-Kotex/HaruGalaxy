@@ -4,6 +4,14 @@
 NSString *const MWPreferencesDidChangeNotification=@"MWPreferencesDidChange";
 
 @implementation MWPreferences
+- (BOOL)hideFloatingInCapture {
+    id saved=[NSUserDefaults.standardUserDefaults objectForKey:@"hideFloatingInCapture"];
+    return [saved isKindOfClass:NSNumber.class] ? [saved boolValue] : YES;
+}
+- (void)setHideFloatingInCapture:(BOOL)value {
+    [NSUserDefaults.standardUserDefaults setBool:value forKey:@"hideFloatingInCapture"];
+    [[NSNotificationCenter defaultCenter] postNotificationName:MWPreferencesDidChangeNotification object:self];
+}
 - (BOOL)keepMinimizedAlive { return [NSUserDefaults.standardUserDefaults boolForKey:@"keepMinimizedAlive"]; }
 - (void)setKeepMinimizedAlive:(BOOL)value {
     [NSUserDefaults.standardUserDefaults setBool:value forKey:@"keepMinimizedAlive"];

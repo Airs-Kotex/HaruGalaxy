@@ -4,6 +4,7 @@ FOUNDATION_EXPORT NSString *const MWFloatingHostWillStopNotification;
 FOUNDATION_EXPORT NSString *const MWFloatingHostFailedNotification;
 FOUNDATION_EXPORT NSString *const MWFloatingHostVisibilityNotification;
 FOUNDATION_EXPORT NSString *const MWFloatingHostDidBecomeReadyNotification;
+FOUNDATION_EXPORT NSString *const MWFloatingCapturePrivacyDidChangeNotification;
 
 @interface MWFloatingHost : NSObject
 @property(nonatomic,readonly,getter=isEnabled) BOOL enabled;
@@ -20,5 +21,6 @@ FOUNDATION_EXPORT NSString *const MWFloatingHostDidBecomeReadyNotification;
 - (void)setSearchInputSuspended:(BOOL)suspended;
 - (void)updateInterfaceOrientation:(UIInterfaceOrientation)orientation;
 @property(nonatomic,readonly) BOOL backgroundExecutionValid;
+- (NSDictionary *)capturePrivacySnapshot;
 @end
 

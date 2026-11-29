@@ -589,6 +589,7 @@
     }
     MWLog(@"keyboard.diagnostic_sample",@{@"context":notification.userInfo ?: @{},@"floating":@(_floating),@"hostHidden":@(_hostHidden),
         @"orientationSource":[_deviceOrientation diagnosticSnapshot],
+        @"floatingCapturePrivacy":[MWFloatingHost.shared capturePrivacySnapshot],
         @"appearance":@{@"preference":@(MWPreferences.shared.appearance),@"workspace":@(self.traitCollection.userInterfaceStyle),
             @"window":@(self.view.window.traitCollection.userInterfaceStyle),@"scene":@(self.view.window.windowScene.traitCollection.userInterfaceStyle)},
         @"panelVisible":@(!_panel.hidden),@"modalVisible":@(self.presentedViewController!=nil),

@@ -8,9 +8,12 @@
 #import "MWRootWindowAdapter.h"
 #import "MWKeyboardFocus.h"
 #import "MWSceneInputEnvironment.h"
+#import "MWFloatingCapturePrivacy.h"
+#import "../UI/MWPreferences.h"
 #import <unistd.h>
 #import "../Core/MWOverlayStartup.h"
 #import "../Core/MWGuestPolicy.h"
+#import "../Core/MWFloatingCapturePolicy.h"
 #import "../Diagnostics/MWDiagnostics.h"
 
 @interface FBSSceneSettingsDiff (MWConstruction)
@@ -21,6 +24,7 @@ NSString *const MWFloatingHostWillStopNotification=@"MWFloatingHostWillStop";
 NSString *const MWFloatingHostFailedNotification=@"MWFloatingHostFailed";
 NSString *const MWFloatingHostVisibilityNotification=@"MWFloatingHostVisibility";
 NSString *const MWFloatingHostDidBecomeReadyNotification=@"MWFloatingHostDidBecomeReady";
+NSString *const MWFloatingCapturePrivacyDidChangeNotification=@"MWFloatingCapturePrivacyDidChange";
 
 @implementation MWFloatingHost {
     UIRootWindowScenePresentationBinder *_binder;
@@ -38,11 +42,54 @@ NSString *const MWFloatingHostDidBecomeReadyNotification=@"MWFloatingHostDidBeco
     id _retainedFailedBinder, _retainedFailedScene;
     MWOverlayStartup _startup;
     BOOL _searchInputSuspended;
+    MWFloatingCapturePrivacy *_capturePrivacy;
+    BOOL _captureSuppressed;
 }
 + (instancetype)shared {
     static MWFloatingHost *host; static dispatch_once_t once;
     dispatch_once(&once,^{host=[self new];});
     return host;
+}
+- (instancetype)init {
+    if((self=[super init])) [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(capturePreferenceChanged:)
+        name:MWPreferencesDidChangeNotification object:nil];
+    return self;
+}
+- (void)capturePreferenceChanged:(NSNotification *)notification {
+    (void)notification;
+    if(self.enabled) [self refreshCapturePrivacy];
+}
+- (void)refreshCapturePrivacy {
+    if(!self.enabled || !_capturePrivacy || _stopping) return;
+    [_capturePrivacy updateWindow:_floatingWindow rootWindow:_rootAdapter.rootWindow enabled:MWPreferences.shared.hideFloatingInCapture];
+}
+- (void)capturePrivacyChanged {
+    if(!self.enabled || _stopping) return;
+    _captureSuppressed=_capturePrivacy.suppressed;
+    _rootAdapter.captureSuppressed=_captureSuppressed;
+    // During startup only an empty transparent staging view exists. Keep its
+    // original visibility so the binder can finish connecting its native root.
+    if(self.ready) [self applyOverlayVisibility];
+    [NSNotificationCenter.defaultCenter postNotificationName:MWFloatingCapturePrivacyDidChangeNotification object:self];
+}
+- (void)applyOverlayVisibility {
+    [self applyOverlayVisibilityForStartup:NO];
+}
+- (void)applyOverlayVisibilityForStartup:(BOOL)startup {
+    if(!self.ready || !_floatingWindow || _stopping) return;
+    BOOL visible=MWFloatingCanShow(self.ready,_locked,_searchInputSuspended,_captureSuppressed);
+    BOOL wasHidden=_floatingWindow.hidden;
+    _floatingWindow.hidden=!visible;
+    if(!visible) {
+        [MWKeyboardFocus.shared releaseForWindow:_floatingWindow];
+        [_floatingWindow resignKeyWindow];
+    } else if(MWFloatingShouldMakeKey(visible,wasHidden,startup)) [_floatingWindow makeKeyWindow];
+    [NSNotificationCenter.defaultCenter postNotificationName:MWFloatingHostVisibilityNotification
+        object:_floatingWindow userInfo:@{@"visible":@(visible)}];
+}
+- (NSDictionary *)capturePrivacySnapshot {
+    return _capturePrivacy ? [_capturePrivacy diagnosticSnapshot] :
+        @{@"enabled":@(MWPreferences.shared.hideFloatingInCapture),@"active":@NO,@"scope":@"floating_only"};
 }
 - (BOOL)ownsSceneIdentifier:(NSString *)identifier {
     return self.enabled && identifier.length && [identifier isEqual:self.sceneIdentifier];
@@ -63,12 +110,17 @@ NSString *const MWFloatingHostDidBecomeReadyNotification=@"MWFloatingHostDidBeco
     @try {
         _rootAdapter=[MWRootWindowAdapter new];
         if(![_rootAdapter prepareWithError:error]) { _rootAdapter=nil; return NO; }
+        _capturePrivacy=[MWFloatingCapturePrivacy new];
+        __weak typeof(self) weakSelf=self;
+        _capturePrivacy.changeHandler=^{[weakSelf capturePrivacyChanged];};
+        _rootAdapter.refreshHandler=^{[weakSelf refreshCapturePrivacy];};
         MWInstallSceneUpdateGuard();
         _backgroundLease=[MWBackgroundLease new];
         NSError *leaseError=nil;
         if(![_backgroundLease acquireWithError:&leaseError]) {
             MWLog(@"overlay.background_failed",MWErrorFields(leaseError));
-            if(error) *error=leaseError; _backgroundLease=nil; _rootAdapter=nil; return NO;
+            if(error) *error=leaseError; _backgroundLease=nil; _rootAdapter=nil;
+            [_capturePrivacy invalidate]; _capturePrivacy=nil; return NO;
         }
         _sceneIdentifier=[@"io.github.airskotex.harugalaxy.overlay." stringByAppendingString:NSUUID.UUID.UUIDString];
         _binder=[[binderClass alloc] initWithPriority:0 displayConfiguration:source._effectiveSettings.displayConfiguration];
@@ -128,9 +180,9 @@ NSString *const MWFloatingHostDidBecomeReadyNotification=@"MWFloatingHostDidBeco
         // The workspace is transferred exactly once, after both native objects
         // exist. Lock state is applied again before enabling user interaction.
         window.userInteractionEnabled=YES;
-        window.hidden=_locked;
-        if(!_locked) [window makeKeyAndVisible];
+        [self refreshCapturePrivacy];
         [self applyLocked:_locked];
+        [self applyOverlayVisibilityForStartup:YES];
         MWLog(@"overlay.interaction_ready",@{@"enabled":@(window.userInteractionEnabled),@"hidden":@(window.hidden),
             @"key":@(window.isKeyWindow),@"rootController":window.rootViewController ? NSStringFromClass(window.rootViewController.class) : @"none"});
         return;
@@ -169,6 +221,7 @@ NSString *const MWFloatingHostDidBecomeReadyNotification=@"MWFloatingHostDidBeco
     }
     _floatingWindow=floatingWindow;
     _rootAdapter.overlayWindow=floatingWindow;
+    [self refreshCapturePrivacy];
     MWOverlayStartupWindowConnected(&_startup,_startup.generation);
     MWLog(@"overlay.window_attached",@{@"session":floatingWindow.windowScene.session.persistentIdentifier ?: @"none",@"backgroundValid":@(self.backgroundExecutionValid)});
     if(_hasLockToken) {
@@ -189,9 +242,13 @@ NSString *const MWFloatingHostDidBecomeReadyNotification=@"MWFloatingHostDidBeco
         _guardActive=_enabled && !locked && !_searchInputSuspended;
     }
     MWLog(@"overlay.lock",@{@"locked":@(locked)});
-    self.floatingWindow.hidden=locked || _searchInputSuspended;
-    if(!self.ready) return;
-    if(self.floatingWindow) [[NSNotificationCenter defaultCenter] postNotificationName:MWFloatingHostVisibilityNotification object:self.floatingWindow userInfo:@{@"visible":@(!locked && !_searchInputSuspended)}];
+    if(!self.ready) {
+        // Empty staging must remain attached for the binder handshake. Its
+        // live workspace content is not installed until startup completes.
+        self.floatingWindow.hidden=locked || _searchInputSuspended;
+        return;
+    }
+    [self applyOverlayVisibility];
     if(!locked) [self refreshAfterBackgroundTransition];
 }
 - (void)sceneDisconnected:(NSString *)identifier {
@@ -211,6 +268,8 @@ NSString *const MWFloatingHostDidBecomeReadyNotification=@"MWFloatingHostDidBeco
     _enabled=NO;
     @synchronized(self) { _guardActive=NO; _guardIdentifier=nil; _guardSettings=nil; }
     overlay.hidden=YES;
+    _capturePrivacy.changeHandler=nil;
+    rootAdapter.refreshHandler=nil;
     [MWKeyboardFocus.shared releaseForWindow:overlay];
     [[NSNotificationCenter defaultCenter] postNotificationName:MWFloatingHostWillStopNotification object:self];
     if(_hasLockToken) { notify_cancel(_lockToken); _hasLockToken=NO; }
@@ -235,6 +294,7 @@ NSString *const MWFloatingHostDidBecomeReadyNotification=@"MWFloatingHostDidBeco
         @catch(NSException *exception) { MWLog(@"overlay.scene_destroy_failed",@{@"reason":exception.reason ?: @"unknown"}); }
     }
     [rootAdapter detach]; _rootAdapter=nil;
+    [_capturePrivacy invalidate]; _capturePrivacy=nil; _captureSuppressed=NO;
     if(binderInvalidated) { [_inputEnvironment invalidate]; _inputEnvironment=nil; }
     _scene=nil; _binder=nil; _sceneIdentifier=nil; _locked=NO;
     [MWKeyboardFocus.shared setSuspended:NO];
@@ -299,7 +359,8 @@ NSString *const MWFloatingHostDidBecomeReadyNotification=@"MWFloatingHostDidBeco
         [_scene updateSettingsWithBlock:^(UIMutableApplicationSceneSettings *settings) {
             settings.foreground=YES; settings.deactivationReasons=0;
         }];
-        _floatingWindow.hidden=NO;
+        [self refreshCapturePrivacy];
+        [self applyOverlayVisibility];
     } @catch(NSException *exception) { MWLog(@"overlay.refresh_failed",@{@"reason":exception.reason ?: @"unknown"}); }
     [MWDiagnostics.shared flush];
 }
@@ -312,7 +373,7 @@ NSString *const MWFloatingHostDidBecomeReadyNotification=@"MWFloatingHostDidBeco
         [self applyLocked:_locked];
         // Applying visibility does not itself transfer keyboard focus to the
         // overlay while the normal scene is being activated for input.
-        if(!_searchInputSuspended && !_locked) [self.floatingWindow makeKeyAndVisible];
+        if(!_searchInputSuspended && !_locked && !_captureSuppressed) [self.floatingWindow makeKeyAndVisible];
     }
 }
 @end

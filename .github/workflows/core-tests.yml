@@ -2,7 +2,7 @@ name: Core tests
 
 on:
   push:
-    branches: [main, feature/0.3.20-rotation-recents-updates]
+    branches: [main, feature/0.3.20-rotation-recents-updates, feature/0.3.21-floating-capture-privacy]
   pull_request:
   workflow_dispatch:
 
@@ -38,3 +38,12 @@ jobs:
           persist-credentials: false
       - name: Test production Foundation updater with mock network responses
         run: sh scripts/test_update_macos.sh
+  capture:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Verify floating capture lifecycle on iOS simulator
+        run: python3 -B scripts/test_capture_simulator.py

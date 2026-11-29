@@ -8,6 +8,7 @@ FOUNDATION_EXPORT NSString *const MWPreferencesDidChangeNotification;
 @property(nonatomic) BOOL reduceMotion;
 @property(nonatomic) BOOL edgeAlwaysExpanded;
 @property(nonatomic) BOOL keepMinimizedAlive;
+@property(nonatomic) BOOL hideFloatingInCapture;
 @property(nonatomic) double parkedSizeFraction;
 @property(nonatomic) double parkedAspectRatio;
 @property(nonatomic,readonly) NSArray<NSString *> *recentBundleIDs;

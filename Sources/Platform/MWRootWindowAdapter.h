@@ -5,6 +5,9 @@ typedef NS_ENUM(NSInteger, MWRootAttachmentResult) {
 };
 @interface MWRootWindowAdapter : NSObject
 @property(nonatomic,weak) UIWindow *overlayWindow;
+@property(nonatomic,weak,readonly) UIWindow *rootWindow;
+@property(nonatomic,copy) dispatch_block_t refreshHandler;
+@property(nonatomic) BOOL captureSuppressed;
 - (BOOL)prepareWithError:(NSError **)error;
 - (MWRootAttachmentResult)attachToRootView:(id)root error:(NSError **)error;
 - (void)refresh;

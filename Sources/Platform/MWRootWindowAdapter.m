@@ -3,6 +3,7 @@
 // root windows always retain their original layout and hit-testing behavior.
 #import "MWRootWindowAdapter.h"
 #import "MWPrivate.h"
+#import "MWFloatingCapturePrivacy.h"
 #import "../Core/MWRuntimeTypes.h"
 #import "../Diagnostics/MWDiagnostics.h"
 #import <objc/runtime.h>
@@ -23,7 +24,7 @@ static UIView *MWRootHitTest(id window,SEL selector,CGPoint point,UIEvent *event
     MWRootWindowAdapter *adapter=objc_getAssociatedObject(window,&MWRootAdapterKey);
     if(!adapter) return original;
     UIWindow *overlay=adapter.overlayWindow;
-    if(!overlay || overlay.hidden) {
+    if(!overlay || overlay.hidden || adapter.captureSuppressed) {
         [adapter recordHitQuery:original overlayHit:nil window:window event:event];
         return nil;
     }
@@ -60,6 +61,18 @@ static BOOL MWInstallRootAdapter(void) {
     __weak UIWindow *_rootWindow;
     NSUInteger _hitQueries;
     NSTimeInterval _lastHitLog;
+    BOOL _captureSuppressed;
+    MWFloatingCaptureOpacityLease *_captureOpacity;
+}
+- (instancetype)init {
+    if((self=[super init])) _captureOpacity=[MWFloatingCaptureOpacityLease new];
+    return self;
+}
+- (UIWindow *)rootWindow { return _rootWindow; }
+- (BOOL)captureSuppressed { return _captureSuppressed; }
+- (void)setCaptureSuppressed:(BOOL)suppressed {
+    _captureSuppressed=suppressed;
+    [_captureOpacity applyToLayer:_rootWindow.layer suppressed:suppressed];
 }
 - (void)recordHitQuery:(UIView *)original overlayHit:(UIView *)overlayHit window:(UIWindow *)window event:(UIEvent *)event {
     _hitQueries++;
@@ -96,24 +109,31 @@ static BOOL MWInstallRootAdapter(void) {
         MWLog(@"overlay.root_rejected",@{@"viewClass":NSStringFromClass(root.class),@"windowClass":window ? NSStringFromClass(window.class) : @"none"});
         if(error) *error=MWError(51,@"当前系统的浮窗根窗口不兼容，已保留应用内工作台。"); return MWRootAttachmentUnsupported;
     }
-    if(_root==root && _rootWindow==window) { [self refresh]; return MWRootAttachmentReady; }
+    [self adoptRootView:root window:window];
+    return MWRootAttachmentReady;
+}
+- (void)adoptRootView:(UIView *)root window:(UIWindow *)window {
+    // Called only after binder ownership, class and hook ABI checks.
+    if(_root==root && _rootWindow==window) { [self refresh]; return; }
     // A later probe may reach a replacement root. Remove our marker from the
     // prior window rather than leaving its layout/hit testing attached to the
     // new overlay. Never change an association installed by another owner.
-    if(_rootWindow && _rootWindow!=window && objc_getAssociatedObject(_rootWindow,&MWRootAdapterKey)==self)
+    if(_rootWindow && _rootWindow!=window && objc_getAssociatedObject(_rootWindow,&MWRootAdapterKey)==self) {
         objc_setAssociatedObject(_rootWindow,&MWRootAdapterKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
     _root=root; _rootWindow=window;
     objc_setAssociatedObject(window,&MWRootAdapterKey,self,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     MWLog(@"overlay.root_before",@{@"viewClass":NSStringFromClass(root.class),@"windowClass":NSStringFromClass(window.class),
         @"opaque":@(window.opaque),@"layerOpaque":@(window.layer.opaque),@"layerBackgroundAlpha":@(window.layer.backgroundColor ? CGColorGetAlpha(window.layer.backgroundColor) : 0)});
     [self refresh];
-    return MWRootAttachmentReady;
 }
 - (void)refresh {
     _root.opaque=NO; _root.backgroundColor=UIColor.clearColor;
     _root.layer.opaque=NO; _root.layer.backgroundColor=UIColor.clearColor.CGColor;
     _rootWindow.opaque=NO; _rootWindow.backgroundColor=UIColor.clearColor;
     _rootWindow.layer.opaque=NO; _rootWindow.layer.backgroundColor=UIColor.clearColor.CGColor;
+    if(self.refreshHandler) self.refreshHandler();
+    [_captureOpacity applyToLayer:_rootWindow.layer suppressed:_captureSuppressed];
 }
 - (void)setOverlayWindow:(UIWindow *)window {
     _overlayWindow=window;
@@ -124,7 +144,9 @@ static BOOL MWInstallRootAdapter(void) {
 - (void)detach {
     // Keep the marked root clear until its owner has invalidated it.
     _rootWindow.hidden=YES;
+    [_captureOpacity restore];
     if(objc_getAssociatedObject(_rootWindow,&MWRootAdapterKey)==self) objc_setAssociatedObject(_rootWindow,&MWRootAdapterKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     _overlayWindow=nil; _root=nil; _rootWindow=nil;
+    _captureSuppressed=NO; self.refreshHandler=nil;
 }
 @end
