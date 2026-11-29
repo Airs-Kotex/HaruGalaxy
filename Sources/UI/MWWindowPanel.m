@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 #import "MWWindowPanel.h"
 #import "MWWindowView.h"
+#import "../Platform/MWAssistantCapturePrivacy.h"
 
 @interface MWPanelRow : UIView
 - (instancetype)initWithWindow:(MWWindowView *)window panel:(MWWindowPanel *)panel;
@@ -24,6 +25,7 @@
         [self addSubview:_main];
         NSString *bundle=[window.application.bundleIdentifier copy]; __weak MWWindowPanel *weakPanel=panel;
         _bundle=bundle; _panel=panel;
+        MWRefreshAssistantCapturePrivacy(self,bundle);
         [_main addAction:[UIAction actionWithHandler:^(__kindof UIAction *action){ (void)action; if(weakPanel.activateHandler) weakPanel.activateHandler(bundle); }] forControlEvents:UIControlEventTouchUpInside];
         _options=[UIButton buttonWithType:UIButtonTypeSystem];
         [_options setImage:[UIImage systemImageNamed:@"ellipsis.circle"] forState:UIControlStateNormal];
@@ -45,6 +47,7 @@
     }
     return self;
 }
+- (void)didMoveToWindow { [super didMoveToWindow]; MWRefreshAssistantCapturePrivacy(self,_bundle); }
 - (void)updateWindow:(MWWindowView *)window {
     BOOL minimized=window.model.state==MWWindowMinimized;
     NSString *status=window.isParked ? @"已挂起 · 点按还原" : (minimized ? @"已收纳 · 点按恢复" :
@@ -82,7 +85,16 @@
     UIAction *park=[UIAction actionWithTitle:window.isParked ? @"还原挂起窗口" : @"挂起到右上角" image:nil identifier:nil
         handler:^(__kindof UIAction *action){(void)action;if(panel.parkHandler) panel.parkHandler(bundle);}];
     if(!_park.enabled) park.attributes=UIMenuElementAttributesDisabled;
-    _options.menu=[UIMenu menuWithTitle:@"窗口选项" children:@[park,compatible,normal,original]];
+    NSMutableArray *items=[@[park,compatible,normal,original] mutableCopy];
+    if (window.isInterviewAssistant) {
+        __weak MWWindowView *guest=window;
+        UIAction *video=[UIAction actionWithTitle:@"留出视频区" image:[UIImage systemImageNamed:@"rectangle.split.2x1"]
+            identifier:nil handler:^(__kindof UIAction *action){ (void)action; [guest toggleVideoSpace]; }];
+        video.state=window.videoSpaceRequested ? UIMenuElementStateOn : UIMenuElementStateOff;
+        if (!window.canReserveVideoSpace && !window.videoSpaceRequested) video.attributes=UIMenuElementAttributesDisabled;
+        [items insertObject:video atIndex:0];
+    }
+    _options.menu=[UIMenu menuWithTitle:@"窗口选项" children:items];
 }
 - (UIButton *)action:(NSString *)symbol label:(NSString *)label handler:(dispatch_block_t)handler {
     UIButton *button=[UIButton buttonWithType:UIButtonTypeSystem];
@@ -94,6 +106,7 @@
     [super layoutSubviews]; _main.frame=CGRectMake(0,0,MAX(0,self.bounds.size.width-44),54);
     _options.frame=CGRectMake(MAX(0,self.bounds.size.width-44),5,44,44);
     _actions.frame=CGRectMake(0,54,self.bounds.size.width,44);
+    MWRefreshAssistantCapturePrivacy(self,_bundle);
 }
 - (void)traitCollectionDidChange:(UITraitCollection *)previous {
     [super traitCollectionDidChange:previous]; [self refreshRowAppearance];

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 #import "MWDisplayOptionsController.h"
+#import "../Platform/MWAssistantCapturePrivacy.h"
 
 @implementation MWDisplayOptionsController {
     BOOL _finished;
@@ -24,7 +25,8 @@
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     (void)tableView;
     NSDictionary *row=self.windows[indexPath.row];
-    UITableViewCell *cell=[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
+    MWAssistantCaptureCell *cell=[[MWAssistantCaptureCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
+    cell.representedBundle=row[@"bundle"];
     cell.textLabel.text=row[@"name"]; cell.textLabel.numberOfLines=2;
     cell.detailTextLabel.text=[row[@"compatible"] boolValue] ? @"当前为原始画布 · 点此切回普通并重新打开" : @"原始画布并重新打开";
     cell.detailTextLabel.numberOfLines=0; cell.detailTextLabel.textColor=self.view.tintColor;

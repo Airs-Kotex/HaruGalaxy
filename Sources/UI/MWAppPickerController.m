@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 #import "MWAppPickerController.h"
+#import "../Platform/MWAssistantCapturePrivacy.h"
 #import "MWPreferences.h"
 #import "../Diagnostics/MWDiagnostics.h"
 #import "../Platform/MWKeyboardFocus.h"
@@ -232,14 +233,15 @@
     return @"打开新小窗会先结束该应用原来的运行，以免两边同时播放；未保存内容可能丢失。恢复已存在的小窗不会重启。";
 }
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-    UITableViewCell *cell=[tableView dequeueReusableCellWithIdentifier:@"app"];
-    if(!cell) cell=[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"app"];
+    MWAssistantCaptureCell *cell=(MWAssistantCaptureCell *)[tableView dequeueReusableCellWithIdentifier:@"app"];
+    if(!cell) cell=[[MWAssistantCaptureCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"app"];
     MWApplication *app=[self appsForSection:indexPath.section][indexPath.row];
     UIListContentConfiguration *content=[UIListContentConfiguration subtitleCellConfiguration];
     content.text=app.name; content.secondaryText=app.bundleIdentifier;
     content.image=app.icon; content.imageProperties.maximumSize=CGSizeMake(40,40);
     content.imageProperties.cornerRadius=9;
     cell.contentConfiguration=content; cell.accessoryType=UITableViewCellAccessoryDisclosureIndicator;
+    cell.representedBundle=app.bundleIdentifier;
     return cell;
 }
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {

@@ -1,0 +1,25 @@
+{
+  "upstream": "738b9f6e4f3478d6febe917f80febf501a4cf82e",
+  "compatibilitySource": "cbb1138f642a1f6bde9fcf830739e7de31bd8c2b",
+  "patchSHA256": "dde72247120c3d58f8e5a2d0bf2e709922c92d74374a2e28c32631f3c32643dd",
+  "files": [
+    {
+      "name": "OpusCaptureProtection.h",
+      "sha256": "13d16a691ef1e14a761fd08493a0809a88f3fbdd4d0cdbeb44fa9354457e6d08"
+    },
+    {
+      "name": "OpusCaptureProtection.m",
+      "sha256": "6d9d804d25d931d02a5318bfda8fa9386bee5d4e72c720112cdfe8572d285841"
+    },
+    {
+      "name": "MWAssistantCapturePrivacy.h",
+      "sha256": "d0d8f9f35996947a4e30a02a59949f5bf11edd0ba3a6953924a177eb86a4f0fa"
+    },
+    {
+      "name": "MWAssistantCapturePrivacy.m",
+      "sha256": "5520db46523073b5e7c1ac4429688443f3d5a84f5a845b2c09f2c42b850c2006"
+    }
+  ],
+  "deviceVerified": false,
+  "privateOverlayBuild": true
+}
