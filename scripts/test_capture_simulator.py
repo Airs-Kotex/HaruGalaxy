@@ -44,7 +44,7 @@ def main():
             arch = "arm64" if platform.machine() == "arm64" else "x86_64"
             run("xcrun", "clang", "-target", f"{arch}-apple-ios15.0-simulator", "-isysroot", sdk,
                 "-fobjc-arc", "-fblocks", "-Wall", "-Wextra", "-Werror", "-Wno-deprecated-declarations",
-                "-framework", "Foundation", "-framework", "UIKit", "-framework", "QuartzCore",
+                "-framework", "Foundation", "-framework", "UIKit", "-framework", "QuartzCore", "-framework", "CoreGraphics",
                 str(ROOT / "Tests/floating_capture_uikit_test.m"),
                 str(ROOT / "Sources/Platform/MWFloatingCapturePrivacy.m"),
                 str(ROOT / "Sources/Platform/OpusCaptureProtection.m"),
