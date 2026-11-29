@@ -68,10 +68,14 @@ def main():
             run("xcrun", "simctl", "bootstatus", device_id, "-b", timeout=180)
             run("xcrun", "simctl", "install", device_id, str(app))
             log = Path(temporary) / "harness.log"
-            with log.open("w") as output:
-                result = subprocess.run(["xcrun", "simctl", "launch", "--terminate-running-process", "--console",
-                                         device_id, BUNDLE], stdout=output, stderr=subprocess.STDOUT, timeout=90)
-            print(log.read_text())
+            try:
+                with log.open("w") as output:
+                    result = subprocess.run(["xcrun", "simctl", "launch", "--terminate-running-process", "--console",
+                                             device_id, BUNDLE], stdout=output, stderr=subprocess.STDOUT, timeout=150)
+            finally:
+                # Preserve app progress/assertions even if cold simulator launch
+                # or the harness times out; the outer finally removes the device.
+                print(log.read_text(), flush=True)
             if result.returncode:
                 raise SystemExit(f"Simulator harness exited {result.returncode}")
             container = Path(subprocess.check_output(["xcrun", "simctl", "get_app_container", device_id, BUNDLE, "data"], text=True).strip())

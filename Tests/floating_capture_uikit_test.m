@@ -158,12 +158,18 @@ static void testRootAdapterIntegration(void) {
     (void)app; (void)options;
     self.window=[[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
     self.window.rootViewController=[UIViewController new]; [self.window makeKeyAndVisible];
+    NSLog(@"HARNESS_LAUNCHED state=%ld",(long)app.applicationState);
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,45*NSEC_PER_SEC),dispatch_get_main_queue(),^{
+        NSLog(@"HARNESS_TIMEOUT started=%d state=%ld",self.started,(long)app.applicationState);
+        fflush(stdout); exit(2);
+    });
     return YES;
 }
 - (void)applicationDidBecomeActive:(UIApplication *)app {
     (void)app;
     if(self.started) return;
     self.started=YES;
+    NSLog(@"HARNESS_ACTIVE");
     dispatch_async(dispatch_get_main_queue(),^{
         testDefaults(); testOwnedTargets(); testReplacementAndTeardown(); testFallbackAndReset(); testRealUIKitCapability(); testRootAdapterIntegration();
         MWRunUpdateControllerTests(self.window,^{
@@ -174,4 +180,7 @@ static void testRootAdapterIntegration(void) {
     });
 }
 @end
-int main(int argc,char **argv) { @autoreleasepool { return UIApplicationMain(argc,argv,nil,NSStringFromClass(MWCaptureTestApp.class)); } }
+int main(int argc,char **argv) { @autoreleasepool {
+    setvbuf(stdout,NULL,_IONBF,0);
+    return UIApplicationMain(argc,argv,nil,NSStringFromClass(MWCaptureTestApp.class));
+} }
