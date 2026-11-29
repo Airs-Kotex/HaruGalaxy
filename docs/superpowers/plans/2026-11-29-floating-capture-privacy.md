@@ -10,13 +10,15 @@ Apply screenshot exclusion continuously while enabled, including before capture 
 
 **Implementation:**
 
-- [ ] Add portable capture fallback/visibility policy tests, failing before implementation; cover default/disabled, supported/unavailable layer combinations, locking, search suspension and startup.
-- [ ] Implement exact-window/root layer controller with live preference update, capture notifications, target replacement/teardown restoration, bounded status diagnostics and no image/text collection.
-- [ ] Integrate fallback into all floating-host visibility paths and root hit gate. Protect before `hidden=NO`/workspace transfer, restore leases on root replacement/stop, never apply to the normal window.
-- [ ] Add switch/default preferences, readable runtime status and diagnostic snapshots.
-- [ ] Run native UIKit harness on simulator for lease ownership and controller/lifecycle behavior, including unsupported fallback and ordinary-window isolation. These tests do not prove system screenshots/meeting broadcasts exclude the layer.
+- [x] Add portable capture fallback/visibility policy tests, failing before implementation; cover default/disabled, supported/unavailable layer combinations, locking, search suspension and startup.
+- [x] Implement exact-window/root layer controller with live preference update, capture notifications, target replacement/teardown restoration, bounded status diagnostics and no image/text collection.
+- [x] Integrate fallback into all floating-host visibility paths and root hit gate. Protect before `hidden=NO`/workspace transfer, restore leases on root replacement/stop, never apply to the normal window.
+- [x] Add switch/default preferences, readable runtime status and diagnostic snapshots.
+- [x] Run native UIKit harness on simulator for lease ownership and controller/lifecycle behavior, including unsupported fallback and ordinary-window isolation. These tests do not prove system screenshots/meeting broadcasts exclude the layer.
 - [ ] Build/test/analyze, independent review, source-archive check, release0.3.21 with limits and two-device validation instructions, then public download verification.
 
 **Alternatives:** Capture notifications alone cannot prevent screenshots. Global layer/window changes risk hiding the conference itself. Per-meeting hooks are unnecessary and do not cover new versions. Exact owned floating root + window protection is the scoped solution; compatibility must be checked for each OS/capture path.
 
 **Device limits:** No attached iPhone/iPad. Prior user confirmed the assistant-specific mechanism on a device, not this expanded floating scope or every meeting app. Require local screenshot and remote participant checks of entry/panel/guest/rotated/parked modes.
+
+**Validation:**19 C suites,19 Python tests, native arm64 package and56 production translation units with zero analyzer diagnostics passed. CI46263808341 passed all jobs, including6 UIKit groups on iOS26.2 simulator. Mask18 was observed by calibration; no external screenshot/remote-pixel assertion was made. Follow-up review reports no remaining blockers. Final publication identities belong to dist verification reports.

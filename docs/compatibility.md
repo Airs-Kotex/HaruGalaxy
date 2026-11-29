@@ -31,3 +31,9 @@ FCCEA日志中build18有两次启动，目标应用零图层在原始画布重�
 3BEF最新会话475条记录来自iPad7,5、iPadOS16.3(20D47)、0.3.13(19)。场景方向3但原生帧与内容尺寸没有换算，presenter含90度旋转，wrapper又直接重写其bounds。build20把场景帧统一转换为原生坐标，并保留UIKit视图几何、在自有父容器抵消其呈现旋转。5Hz重力方向补充后台通知，不承诺系统在任何状态下都持续投递。
 
 用户报告原应用和小窗同时播放；新会话入口先结束旧handle对应进程，确认退出后重新启动再建场景。日志没有音频采集，不能把两个登记图层解释为两个播放器。新版本横屏画面/触摸、运动投递和单路声音仍待真机验证。
+
+## 0.3.21 / build31 floating capture privacy
+
+Extends the existing secure-text-derived layer mechanism to the exact app-owned floating window and binder root, with a default-on switch. Existing assistant-only protection is separate. Local fallback during UIScreen capture hides only floating surfaces when either required layer cannot be protected. Screenshot notifications occur after capture, so unsupported screenshot hiding is not claimed.
+
+Runtime mask readback and simulator state/lifecycle checks cannot certify remote meetings or screenshots on all supported iOS/iPadOS versions. Verify the user's actual meeting app, OS and capture path using a second participant and local screenshots. The ordinary app view and native underlying meeting remain outside the new policy.

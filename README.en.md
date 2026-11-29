@@ -1,12 +1,12 @@
 # HaruGalaxy · 初春星河
 
-[简体中文](README.md) · [Download 0.3.20](https://github.com/Airs-Kotex/HaruGalaxy/releases/tag/v0.3.20) · [Issues](https://github.com/Airs-Kotex/HaruGalaxy/issues)
+[简体中文](README.md) · [Download 0.3.21](https://github.com/Airs-Kotex/HaruGalaxy/releases/tag/v0.3.21) · [Issues](https://github.com/Airs-Kotex/HaruGalaxy/issues)
 
 A native multi-window workspace for TrollStore. HaruGalaxy hosts installed apps in movable windows with an edge panel, free or original-aspect resizing, half-screen snapping and local diagnostic exports.
 
 The edge entry, title bars and window panel now use translucent glass controls, with dark/light appearance, Reduce Transparency and contrast adaptations.
 
-**0.3.20 (30)** includes the delivered0.3.19 compatibility changes, system rotation-lock behavior, removable recent entries, and an in-app updater. Upgrade over0.3.18 or0.3.19.
+**0.3.21 (31)** adds default-on capture privacy scoped to the floating workspace. Upgrade over0.3.20 or the delivered compatibility versions.
 
 ## Illustrated guides
 
@@ -19,7 +19,7 @@ These are **operation illustrations, not simulator or physical-device screenshot
 ## Install
 
 1. Install [TrollStore](https://github.com/opa334/TrollStore) on a supported device.
-2. Download [HaruGalaxy-0.3.20.tipa](https://github.com/Airs-Kotex/HaruGalaxy/releases/download/v0.3.20/HaruGalaxy-0.3.20.tipa).
+2. Download [HaruGalaxy-0.3.21.tipa](https://github.com/Airs-Kotex/HaruGalaxy/releases/download/v0.3.21/HaruGalaxy-0.3.21.tipa).
 3. Open the file in TrollStore and install it over an existing 0.3.1 or later installation.
 4. Open HaruGalaxy and enable the floating workspace in Settings.
 
@@ -156,3 +156,11 @@ Keyboard layer changes trigger bounded automatic diagnostics while guests are pr
 Opening a new hosted window first ends the selected app's original process, waits for confirmed exit, and then launches a fresh scene. This prevents the previous native player from sharing the process with a second hosted player. Unsaved state and playback position may be lost. If the OS rejects termination, window creation stops with an error; pending requests can be completed by manually ending the app from the system app switcher. Restoring an existing minimized or parked window does not restart it. Switching canvas modes creates a new window and therefore also resets the app.
 
 Build20 corrects native versus oriented scene dimensions and normalizes UIKit's existing presentation transform on an app-owned parent. System interface orientation governs rotation; if observation is unavailable, the actual host orientation is retained. Device feedback for this build is still needed to confirm landscape touch and media behavior.
+
+## Floating-only capture privacy
+
+**Settings → Floating Workspace → 共享/截屏隐藏悬浮窗** is enabled by default and remembers an explicit off choice. It applies only to the owned floating window and binder root: entry, panel, guest windows, parked thumbnails and floating presentations. It does not add protection to the ordinary app window or the underlying meeting app. The previous independent assistant protection remains separate.
+
+When the runtime accepts the capture-exclusion mask, local display and interaction remain available. This metadata is not proof of screenshot or remote-meeting exclusion. If the API is unavailable and the screen reports capture, the floating workspace is hidden locally too; capture end restores it subject to lock/search state. The ordinary app can disable the setting. This fallback does **not** guarantee screenshot exclusion.
+
+Verify local screenshots and a remote participant's view with the entry collapsed/expanded, panels, guests, rotation and parking. Different system and meeting capture paths may differ; universal coverage is not claimed.

@@ -28,3 +28,5 @@ Build20 uses the legacy native-axis landscape frame convention observed in the p
 0.3.20 incorporates the user-delivered0.3.19 companion source based on upstream738b9f6e4f3478d6febe917f80febf501a4cf82e and compatibility commit cbb1138f642a1f6bde9fcf830739e7de31bd8c2b. Resources/OpusCapturePrivacy-source.json retains its source hashes. No interview profiles, credentials or diagnostics are included.
 
 TrollStore local-file installation integration was checked against opa334/TrollStore commit88424f683b2a08f34a3f88985f790f97d84ce1df (TSSceneDelegate.m, TSInstallationController.m, Resources/Info.plist). The app passes a verified local TIPA through UIKit Open In; no TrollStore source code is copied.
+
+0.3.21 reuses the imported OpusCaptureLayerLease implementation without altering it, and adds original floating-window scope, visibility policy, opacity ownership and lifecycle tests. The new setting does not change the existing assistant-specific guard.

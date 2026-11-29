@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.21 — Floating-only capture privacy (build31)
+
+- Add a default-on, persistent switch under Floating Workspace for excluding floating surfaces from screen sharing/capture.
+- Protect the exact owned floating UIWindow and binder root before live content transfer, covering the entry, panel, hosted windows and their presentations. Ordinary app windows and underlying apps are outside this new scope.
+- If protection is unavailable during reported capture, locally hide the floating workspace and gate its touches. Combine restoration with lock, startup and search/update handoff state.
+- Restore only owned layer bits/opacity on disable, root replacement and teardown; report capability/fallback status without asserting remote or screenshot success.
+- Add portable visibility policy tests and native UIKit lifecycle/root-adapter tests. Actual compositor exclusion across meeting apps requires device verification.
+
 ## 0.3.20 — System rotation, recent entries and in-app updates (build30)
 
 - Preserve the delivered0.3.19(29) companion transparency/capture-protection baseline.
