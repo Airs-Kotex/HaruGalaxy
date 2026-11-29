@@ -46,7 +46,7 @@
     _updater=[MWAppUpdate new]; __weak typeof(self) weakSelf=self;
     _updater.changeHandler=^{[weakSelf refresh];};
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(applicationActive:) name:UIApplicationDidBecomeActiveNotification object:nil];
-    [self refresh];
+    [self check];
 }
 - (UIButton *)button:(NSString *)title action:(SEL)action {
     UIButton *button=[UIButton buttonWithType:UIButtonTypeSystem]; [button setTitle:title forState:UIControlStateNormal];
