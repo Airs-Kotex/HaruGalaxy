@@ -10,10 +10,12 @@ Settings → About → Check for updates opens a dedicated screen. Read only the
 
 **Implementation and verification**
 
-- [ ] Portable orientation regressions: system portrait remains portrait under conflicting device/gravity updates; unlocked system changes rotate; resume discards old callbacks; unavailable observer uses host. Update floating scene settings and its UIWindow frame on geometry changes.
-- [ ] Preferences removal and app-picker swipe action; exercise empty/repeated/unknown removal and section behavior where possible.
-- [ ] Version parser and update state/network code. Verify stable numeric comparison, malformed release/asset/checksum/redirect/oversize/cancel handling. Persist file only after length/hash checks.
-- [ ] Build0.3.20(30), update README/CHANGELOG and record baseline provenance. No user diagnostic data in source or release.
+- [x] Portable orientation regressions: system portrait remains portrait under conflicting device/gravity updates; unlocked system changes rotate; resume discards old callbacks; unavailable observer uses host. Update floating scene settings and its UIWindow frame on geometry changes.
+- [x] Preferences removal and app-picker swipe action; exercise empty/repeated/unknown removal and section behavior where possible.
+- [x] Version parser and update state/network code. Verify stable numeric comparison, malformed release/asset/checksum/redirect/oversize/cancel handling. Persist file only after length/hash checks.
+- [x] Build0.3.20(30), update README/CHANGELOG and record baseline provenance. No user diagnostic data in source or release.
 - [ ] Run portable tests, native build/package verification, static analysis and independent review. Verify source archive and CI, then publish a normal new release and compare public downloads.
 
 **Evidence limits:** Linux cross-compiler only. Tests do not establish actual device rotation lock, UIKit guest rendering, or TrollStore installation. Report those limits without claiming device confirmation.
+
+Independent review found no blocker; old download retention was corrected with7-day cache cleanup. Native package,54-unit static analysis,18 portable C suites and19 Python tests passed. The production Foundation network suite passed on macOS15 (Actions46256907335); the cancelled macOS14 attempt and harness compile error are not counted as passes. Final source/archive/publication identities are recorded in dist reports.
