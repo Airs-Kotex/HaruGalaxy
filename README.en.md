@@ -1,12 +1,12 @@
 # HaruGalaxy · 初春星河
 
-[简体中文](README.md) · [Download 0.3.21](https://github.com/Airs-Kotex/HaruGalaxy/releases/tag/v0.3.21) · [Issues](https://github.com/Airs-Kotex/HaruGalaxy/issues)
+[简体中文](README.md) · [Download 0.3.22](https://github.com/Airs-Kotex/HaruGalaxy/releases/tag/v0.3.22) · [Issues](https://github.com/Airs-Kotex/HaruGalaxy/issues)
 
 A native multi-window workspace for TrollStore. HaruGalaxy hosts installed apps in movable windows with an edge panel, free or original-aspect resizing, half-screen snapping and local diagnostic exports.
 
 The edge entry, title bars and window panel now use translucent glass controls, with dark/light appearance, Reduce Transparency and contrast adaptations.
 
-**0.3.21 (31)** adds default-on capture privacy scoped to the floating workspace. Upgrade over0.3.20 or the delivered compatibility versions.
+**0.3.22 (32)** sends verified updates directly to TrollStore, without an app chooser. TrollStore's local-install confirmation setting can also remove the Install prompt. Floating capture privacy remains enabled by default.
 
 ## Illustrated guides
 
@@ -137,7 +137,11 @@ The [Chinese README](README.md#借鉴项目与致谢) describes each project's r
 
 ## Updating and recent apps
 
-Use **Settings → About → 检查更新** to fetch the latest stable GitHub release. Read its notes, download the exact TIPA, and wait for byte-length/SHA-256 verification. In the system Open In menu select **TrollStore**, then confirm installation there. No automatic downgrade or background install occurs. If TrollStore is missing, check its installation/registration or install from Releases.
+Use **Settings → About → 检查更新** to fetch the latest stable GitHub release. Read its notes, download the exact TIPA, and wait for byte-length/SHA-256 verification. The verified local package is sent directly to **TrollStore**, without an app chooser. If direct transfer fails, the page shows the reason and offers **手动导出安装包** (manual export).
+
+To skip the Install prompt as well, choose **TrollStore → Settings → Show Install Confirmation Alert → Only on Remote URL Installs** once. The update is a local file, so TrollStore proceeds with installation. Its default Always setting still asks for confirmation; installation conflicts/errors remain under TrollStore's control. No automatic downgrade occurs. File handoff does not prove installation succeeded; check the installed version after reopening.
+
+**Upgrading from0.3.21 or earlier still uses the old chooser for that upgrade. Direct handoff takes effect for subsequent updates initiated inside0.3.22.**
 
 Swipe a Recent Apps row and choose **移除记录** to remove its history entry. The installed app remains in All Apps; opening it again records a new recent entry.
 
@@ -163,4 +167,4 @@ Build20 corrects native versus oriented scene dimensions and normalizes UIKit's 
 
 When the runtime accepts the capture-exclusion mask, local display and interaction remain available. This metadata is not proof of screenshot or remote-meeting exclusion. If the API is unavailable and the screen reports capture, the floating workspace is hidden locally too; capture end restores it subject to lock/search state. The ordinary app can disable the setting. This fallback does **not** guarantee screenshot exclusion.
 
-Verify local screenshots and a remote participant's view with the entry collapsed/expanded, panels, guests, rotation and parking. Different system and meeting capture paths may differ; universal coverage is not claimed.
+A user has confirmed screenshot hiding on their device; conference screen sharing is still awaiting device feedback. Check a remote participant's view when first sharing, including the entry, panel and guest windows. Results can differ by system and capture path.

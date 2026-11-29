@@ -7,3 +7,7 @@ clang -fobjc-arc -fblocks -Wall -Wextra -Werror -Wno-deprecated-declarations \
   -framework Foundation Sources/Platform/MWAppUpdate.m Sources/Core/MWUpdatePolicy.c \
   Tests/update_network_test.m -o "$test_output/update-network-test"
 "$test_output/update-network-test"
+clang -fobjc-arc -fblocks -Wall -Wextra -Werror -Wno-deprecated-declarations \
+  -framework Foundation Sources/Platform/MWTrollStoreHandoff.m Sources/Core/MWRuntimeTypes.c \
+  Tests/update_handoff_test.m -o "$test_output/update-handoff-test"
+"$test_output/update-handoff-test"

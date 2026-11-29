@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.22 — Direct TrollStore update handoff (build32)
+
+- Send the verified local update package directly to the registered TrollStore application, removing the normal Open In chooser.
+- Explain TrollStore's “Only on Remote URL Installs” confirmation setting so local updates can proceed without tapping Install. TrollStore still handles conflicts, installation errors and completion.
+- Prevent duplicate transfers and queued handoffs after leaving/cancelling the update page. Restore the floating workspace after returning, dispatch failure or a missing transfer callback.
+- Offer manual export explicitly when direct delivery is unavailable, preserving the existing size/SHA-256 checks.
+- Record the user's successful screenshot-hiding feedback; conference sharing remains untested.
+
+Upgrades initiated by0.3.21 or older still use that version's chooser. This behavior changes once0.3.22 is installed.
+
 ## 0.3.21 — Floating-only capture privacy (build31)
 
 - Add a default-on, persistent switch under Floating Workspace for excluding floating surfaces from screen sharing/capture.

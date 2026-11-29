@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile/run production capture controllers in an isolated iOS simulator."""
+"""Run production capture/update controllers in an isolated iOS simulator."""
 import json
 from pathlib import Path
 import platform
@@ -46,6 +46,11 @@ def main():
                 "-fobjc-arc", "-fblocks", "-Wall", "-Wextra", "-Werror", "-Wno-deprecated-declarations",
                 "-framework", "Foundation", "-framework", "UIKit", "-framework", "QuartzCore", "-framework", "CoreGraphics",
                 str(ROOT / "Tests/floating_capture_uikit_test.m"),
+                str(ROOT / "Tests/update_controller_uikit_test.m"),
+                str(ROOT / "Sources/UI/MWUpdateController.m"),
+                str(ROOT / "Sources/Platform/MWAppUpdate.m"),
+                str(ROOT / "Sources/Platform/MWTrollStoreHandoff.m"),
+                str(ROOT / "Sources/Core/MWUpdatePolicy.c"),
                 str(ROOT / "Sources/Platform/MWFloatingCapturePrivacy.m"),
                 str(ROOT / "Sources/Platform/OpusCaptureProtection.m"),
                 str(ROOT / "Sources/Platform/MWRootWindowAdapter.m"),

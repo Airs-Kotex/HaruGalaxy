@@ -2,7 +2,7 @@ name: Core tests
 
 on:
   push:
-    branches: [main, feature/0.3.20-rotation-recents-updates, feature/0.3.21-floating-capture-privacy]
+    branches: [main, feature/0.3.20-rotation-recents-updates, feature/0.3.21-floating-capture-privacy, feature/0.3.22-direct-trollstore-update]
   pull_request:
   workflow_dispatch:
 

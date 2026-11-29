@@ -1,5 +1,7 @@
 # 0.3.21 / build31 capture validation
 
+2026-11-29 user feedback: screenshot hiding works on the user's device. No new device/OS details were supplied with that confirmation. Conference screen sharing remains untested; this is not a blanket result for every capture path.
+
 Install and confirm0.3.21(31). The new switch is Settings → Floating Workspace → 共享/截屏隐藏悬浮窗, default on. Test both a local screenshot and a separate remote participant's shared-screen view.
 
 1. With the switch off, verify a harmless sample label in a guest and the floating entry/panel are visible in the screenshot/remote view. This confirms the actual capture path reaches those surfaces.

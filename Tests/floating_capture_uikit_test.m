@@ -9,6 +9,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
+extern void MWRunUpdateControllerTests(UIWindow *window);
 void MWLog(NSString *event,NSDictionary *fields) { (void)event; (void)fields; }
 void MWTrace(NSString *event,NSDictionary *fields) { (void)event; (void)fields; }
 NSError *MWError(NSInteger code,NSString *message) { return [NSError errorWithDomain:@"CaptureTests" code:code userInfo:@{NSLocalizedDescriptionKey:message}]; }
@@ -158,8 +159,9 @@ static void testRootAdapterIntegration(void) {
     self.window.rootViewController=[UIViewController new]; [self.window makeKeyAndVisible];
     dispatch_async(dispatch_get_main_queue(),^{
         testDefaults(); testOwnedTargets(); testReplacementAndTeardown(); testFallbackAndReset(); testRealUIKitCapability(); testRootAdapterIntegration();
+        MWRunUpdateControllerTests(self.window);
         NSString *file=[NSHomeDirectory() stringByAppendingPathComponent:@"Documents/capture-tests-passed.txt"];
-        [@"PASS: 6 UIKit capture lifecycle groups; device screenshots/broadcasts unverified\n" writeToFile:file atomically:YES encoding:NSUTF8StringEncoding error:nil];
+        [@"PASS: 6 capture and 4 update-handoff UIKit groups; no real TrollStore installation or remote capture asserted\n" writeToFile:file atomically:YES encoding:NSUTF8StringEncoding error:nil];
         fflush(stdout); exit(0);
     });
     return YES;
