@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run production capture/update controllers in an isolated iOS simulator."""
 import json
+import os
 from pathlib import Path
 import platform
 import plistlib
@@ -23,9 +24,13 @@ def main():
         try:
             runtimes = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "runtimes", "-j"]))["runtimes"]
             usable = [r for r in runtimes if r["isAvailable"] and ".iOS-" in r["identifier"]]
+            selected_version = os.environ.get("HARU_SIMULATOR_VERSION")
+            if selected_version:
+                usable = [r for r in usable if r["version"] == selected_version]
             if not usable:
-                raise SystemExit("No available iOS simulator runtime")
+                raise SystemExit(f"No available iOS simulator runtime matching {selected_version or 'any version'}")
             runtime = sorted(usable, key=lambda r: tuple(map(int, r["version"].split("."))))[-1]
+            print(f"Selected runtime: {runtime['name']}", flush=True)
             devices = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devicetypes", "-j"]))["devicetypes"]
             types = [d for d in devices if d.get("productFamily") == "iPhone"]
             # Try installed device types newest first; simctl verifies whether
@@ -65,7 +70,7 @@ def main():
             }))
             run("codesign", "--force", "--sign", "-", str(app))
             run("xcrun", "simctl", "boot", device_id)
-            run("xcrun", "simctl", "bootstatus", device_id, "-b", timeout=180)
+            run("xcrun", "simctl", "bootstatus", device_id, "-b", timeout=300)
             run("xcrun", "simctl", "install", device_id, str(app))
             log = Path(temporary) / "harness.log"
             try:
