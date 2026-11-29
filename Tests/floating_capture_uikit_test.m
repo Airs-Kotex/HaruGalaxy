@@ -9,7 +9,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
-extern void MWRunUpdateControllerTests(UIWindow *window);
+extern void MWRunUpdateControllerTests(UIWindow *window,void (^done)(void));
 void MWLog(NSString *event,NSDictionary *fields) { (void)event; (void)fields; }
 void MWTrace(NSString *event,NSDictionary *fields) { (void)event; (void)fields; }
 NSError *MWError(NSInteger code,NSString *message) { return [NSError errorWithDomain:@"CaptureTests" code:code userInfo:@{NSLocalizedDescriptionKey:message}]; }
@@ -151,20 +151,27 @@ static void testRootAdapterIntegration(void) {
 }
 @interface MWCaptureTestApp : UIResponder <UIApplicationDelegate>
 @property(nonatomic,strong) UIWindow *window;
+@property(nonatomic) BOOL started;
 @end
 @implementation MWCaptureTestApp
 - (BOOL)application:(UIApplication *)app didFinishLaunchingWithOptions:(NSDictionary *)options {
     (void)app; (void)options;
     self.window=[[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
     self.window.rootViewController=[UIViewController new]; [self.window makeKeyAndVisible];
+    return YES;
+}
+- (void)applicationDidBecomeActive:(UIApplication *)app {
+    (void)app;
+    if(self.started) return;
+    self.started=YES;
     dispatch_async(dispatch_get_main_queue(),^{
         testDefaults(); testOwnedTargets(); testReplacementAndTeardown(); testFallbackAndReset(); testRealUIKitCapability(); testRootAdapterIntegration();
-        MWRunUpdateControllerTests(self.window);
-        NSString *file=[NSHomeDirectory() stringByAppendingPathComponent:@"Documents/capture-tests-passed.txt"];
-        [@"PASS: 6 capture and 4 update-handoff UIKit groups; no real TrollStore installation or remote capture asserted\n" writeToFile:file atomically:YES encoding:NSUTF8StringEncoding error:nil];
-        fflush(stdout); exit(0);
+        MWRunUpdateControllerTests(self.window,^{
+            NSString *file=[NSHomeDirectory() stringByAppendingPathComponent:@"Documents/capture-tests-passed.txt"];
+            [@"PASS: 6 capture and 5 update-handoff UIKit groups; no real TrollStore installation or remote capture asserted\n" writeToFile:file atomically:YES encoding:NSUTF8StringEncoding error:nil];
+            fflush(stdout); exit(0);
+        });
     });
-    return YES;
 }
 @end
 int main(int argc,char **argv) { @autoreleasepool { return UIApplicationMain(argc,argv,nil,NSStringFromClass(MWCaptureTestApp.class)); } }

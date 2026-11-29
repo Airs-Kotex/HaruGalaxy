@@ -112,7 +112,8 @@
     if(generation!=_generation || document!=_document || !_installBusy || _handoffDelivered) return;
     _installBusy=NO; _manualAvailable=YES;
     _handoffStatus=@"未收到文件交接完成的回执。如 TrollStore 没有打开，可重试或手动导出。";
-    [self restoreOverlay]; [self refresh];
+    if(UIApplication.sharedApplication.applicationState==UIApplicationStateActive) [self restoreOverlay];
+    [self refresh];
     MWLog(@"update.install.timeout",@{@"leftApplication":@(_leftForInstall)});
 }
 - (void)armHandoffTimeout {
@@ -140,7 +141,9 @@
 - (void)manualExport {
     if(![self prepareDocument]) return;
     [self.view layoutIfNeeded];
-    _handoffStatus=@"请在打开方式中选择 TrollStore。"; [self suspendOverlay]; [self refresh];
+    // Settings can itself live in the floating window. Keep the chooser's
+    // presenting window visible; suspend only once UIKit starts transferring.
+    _handoffStatus=@"请在打开方式中选择 TrollStore。"; [self refresh];
     if(![_document presentOpenInMenuFromRect:_manual.bounds inView:_manual animated:YES]) {
         _installBusy=NO; _handoffStatus=@"系统未提供打开方式，请确认 TrollStore 已安装并注册为可用应用。";
         [self restoreOverlay]; [self refresh];
@@ -156,10 +159,11 @@
 }
 - (void)applicationActive:(NSNotification *)notification {
     (void)notification;
-    if(_leftForInstall) {
+    if(_leftForInstall || (_installBusy && _handoffDelivered)) {
+        BOOL returned=_leftForInstall;
         _leftForInstall=NO; _installBusy=NO; _generation++;
         _document.delegate=nil;
-        _handoffStatus=@"已返回初春星河；若尚未完成安装，可重试或手动导出。";
+        if(returned) _handoffStatus=@"已返回初春星河；若尚未完成安装，可重试或手动导出。";
         _manualAvailable=YES; [self refresh];
         MWLog(@"update.install.returned",@{});
     }
@@ -200,7 +204,14 @@
     // Invalidate an automatic handoff queued just before navigation.
     if(!_installBusy) _generation++;
     if(self.isMovingFromParentViewController || self.isBeingDismissed || self.navigationController.isBeingDismissed) {
-        _generation++; _document.delegate=nil; [self restoreOverlay]; [_updater cancel];
+        _generation++; _document.delegate=nil;
+        // An interactive pop may be cancelled. Do not leave a returning page
+        // busy after invalidating every callback that could release it.
+        if(_installBusy) {
+            _installBusy=NO; _documentSending=NO; _leftForInstall=NO; _manualAvailable=YES;
+            _handoffStatus=@"已停止等待交接回执；如尚未安装，可重试或手动导出。";
+        }
+        [self restoreOverlay]; [_updater cancel];
     }
 }
 - (void)dealloc {
